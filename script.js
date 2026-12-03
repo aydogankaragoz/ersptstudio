@@ -742,7 +742,7 @@ document.querySelectorAll('details[data-tooltip]').forEach(item => {
 
     // 0 = Sunday ... 6 = Saturday (Date.getDay)
     const schedule = {
-        0: { open: toMinutes(11, 30), close: toMinutes(18, 30) },
+        0: null, // Pazar kapalı
         1: { open: toMinutes(8, 0), close: toMinutes(22, 0) },
         2: { open: toMinutes(8, 0), close: toMinutes(22, 0) },
         3: { open: toMinutes(8, 0), close: toMinutes(22, 0) },
@@ -750,6 +750,8 @@ document.querySelectorAll('details[data-tooltip]').forEach(item => {
         5: { open: toMinutes(8, 0), close: toMinutes(22, 0) },
         6: { open: toMinutes(9, 0), close: toMinutes(22, 0) },
     };
+
+    const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
     const setUI = (state, text, detail) => {
         dots.forEach(dot => { dot.className = `dot is-${state}`; });
@@ -767,7 +769,20 @@ document.querySelectorAll('details[data-tooltip]').forEach(item => {
             row.classList.toggle('is-today', row.dataset.days.split(',').includes(String(day)));
         });
 
-        if (minutesNow >= today.open && minutesNow < today.close) {
+        const nextOpen = () => {
+            for (let i = 1; i <= 7; i++) {
+                const d = (day + i) % 7;
+                if (schedule[d]) {
+                    const label = i === 1 ? 'yarın' : dayNames[d];
+                    return `${label} açılış ${formatTime(schedule[d].open)}`;
+                }
+            }
+            return '';
+        };
+
+        if (!today) {
+            setUI('closed', 'Bugün kapalı', nextOpen());
+        } else if (minutesNow >= today.open && minutesNow < today.close) {
             if (today.close - minutesNow <= 60) {
                 setUI('soon', 'Birazdan kapanıyor', `kapanış ${formatTime(today.close)}`);
             } else {
@@ -776,7 +791,7 @@ document.querySelectorAll('details[data-tooltip]').forEach(item => {
         } else if (minutesNow < today.open) {
             setUI('closed', 'Şu an kapalı', `bugün açılış ${formatTime(today.open)}`);
         } else {
-            setUI('closed', 'Şu an kapalı', `yarın açılış ${formatTime(schedule[(day + 1) % 7].open)}`);
+            setUI('closed', 'Şu an kapalı', nextOpen());
         }
     };
 
